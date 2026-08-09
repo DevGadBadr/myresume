@@ -4,6 +4,7 @@ import { APP_BASE_PATH } from './src/lib/config';
 
 const nextConfig: NextConfig = {
   basePath: APP_BASE_PATH,
+  transpilePackages: ['@resume/core', '@resume/pdf', '@resume/api'],
   async redirects() {
     return [
       {
@@ -23,7 +24,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  serverExternalPackages: ['mongoose', 'puppeteer', 'openai'],
+  serverExternalPackages: ['mongoose', 'openai', 'pdfkit'],
   outputFileTracingRoot: path.join(__dirname),
 };
 

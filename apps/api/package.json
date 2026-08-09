@@ -1,0 +1,15 @@
+{
+  "name": "@resume/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/create-pdf.ts",
+  "exports": {
+    ".": "./src/create-pdf.ts",
+    "./create-pdf": "./src/create-pdf.ts"
+  },
+  "dependencies": {
+    "@resume/core": "*",
+    "@resume/pdf": "*"
+  }
+}

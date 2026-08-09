@@ -23,6 +23,18 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@resume/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@resume/pdf": [
+        "./packages/pdf/src/index.ts"
+      ],
+      "@resume/api": [
+        "./apps/api/src/create-pdf.ts"
+      ],
+      "@resume/api/*": [
+        "./apps/api/src/*"
       ]
     },
     "target": "ES2017",

@@ -1,22 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ResumeData, ResumeLayoutId } from '@/types/resume';
-import {
-  pageContentHeightMm,
-  PAGE_TOTAL_MM,
-  PAGE_WIDTH_MM,
-  resolvePageMargins,
-} from '@/lib/page-layout';
-import { normalizeLayoutSettings } from '@/lib/layout-settings';
-import { getLayoutDefinition, normalizeLayoutId } from '@/layouts';
+import { PAGE_TOTAL_MM, PAGE_WIDTH_MM } from '@/lib/page-layout';
+import { buildDocument, type FlowBlock, type PackedPage } from '@resume/core';
 import { useEditMode } from '@/context/EditModeContext';
-import { EditModeContext } from '@/context/EditModeContext';
-import { buildFlowBlocks, type FlowBlock } from '@/lib/flow-blocks';
-import { packFlowBlocks, type PackedPage } from '@/lib/flow-packer';
 import FlowBlockRenderer from '@/components/FlowBlockRenderer';
 
-const MM_TO_PX = 96 / 25.4;
 const PAGE_GAP_PX = 32;
 
 interface ResumeFlowDocumentProps {
@@ -34,22 +24,16 @@ function FlowBlockList({
   data,
   onChange,
   hideContactInfo,
-  withMeasureIds,
 }: {
   blocks: FlowBlock[];
   data: ResumeData;
   onChange?: React.Dispatch<React.SetStateAction<ResumeData>>;
   hideContactInfo?: boolean;
-  withMeasureIds?: boolean;
 }) {
   return (
     <div className="resume-flow-stack">
       {blocks.map((block) => (
-        <div
-          key={block.id}
-          className="resume-flow-block"
-          data-flow-block-id={withMeasureIds ? block.id : undefined}
-        >
+        <div key={block.id} className="resume-flow-block">
           <FlowBlockRenderer
             block={block}
             data={data}
@@ -70,21 +54,27 @@ export default function ResumeFlowDocument({
   hideContactInfo = false,
   layoutId,
 }: ResumeFlowDocumentProps) {
-  const { isEditing, toggle } = useEditMode();
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [pages, setPages] = useState<PackedPage[]>([{ blockIds: [] }]);
-  const [isReady, setIsReady] = useState(false);
-  /** Bumps after a print-mode measure so we only mark ready once packed pages are painted. */
-  const [printPackGeneration, setPrintPackGeneration] = useState(0);
+  const { isEditing } = useEditMode();
 
-  const resolvedLayoutId = normalizeLayoutId(layoutId ?? data.layoutId);
-  const layoutDef = useMemo(() => getLayoutDefinition(resolvedLayoutId), [resolvedLayoutId]);
-  const layoutSettings = normalizeLayoutSettings(data.layout);
-  const pageMargins = useMemo(() => resolvePageMargins(layoutSettings), [layoutSettings]);
-  const contentHeightMm = useMemo(() => pageContentHeightMm(pageMargins), [pageMargins]);
+  // Edit mode includes action chrome in packing; Edit off / PDF use print packing.
+  const documentModel = useMemo(
+    () =>
+      buildDocument(data, {
+        mode: isEditing && !printMode ? 'edit' : 'print',
+        source: 'library',
+        layoutId,
+        hideContactInfo,
+      }),
+    [data, hideContactInfo, isEditing, layoutId, printMode]
+  );
 
-  const blocks = useMemo(() => buildFlowBlocks(data, layoutDef), [data, layoutDef]);
-  const blocksById = useMemo(() => new Map(blocks.map((block) => [block.id, block])), [blocks]);
+  const pages = documentModel.pages;
+  const layoutDef = documentModel.layout;
+  const pageMargins = documentModel.meta.margins;
+  const blocksById = useMemo(
+    () => new Map(documentModel.blocks.map((block) => [block.id, block])),
+    [documentModel.blocks]
+  );
 
   const paperStyle: React.CSSProperties = useMemo(
     () => ({
@@ -99,96 +89,24 @@ export default function ResumeFlowDocument({
     [pageMargins]
   );
 
-  const measureAndPack = useCallback(() => {
-    const root = measureRef.current;
-    if (!root) return;
-
-    const heights = new Map<string, number>();
-    root.querySelectorAll<HTMLElement>('[data-flow-block-id]').forEach((element) => {
-      const id = element.dataset.flowBlockId;
-      if (!id) return;
-      heights.set(id, element.offsetHeight);
-    });
-
-    const stack = root.querySelector('.resume-flow-stack');
-    const gapPx = stack
-      ? Number.parseFloat(window.getComputedStyle(stack).rowGap || window.getComputedStyle(stack).gap) || 0
-      : 0;
-
-    const contentHeightPx = contentHeightMm * MM_TO_PX;
-    setPages(packFlowBlocks(blocks, heights, contentHeightPx, { gapPx }));
-  }, [blocks, contentHeightMm]);
-
-  useEffect(() => {
-    measureAndPack();
-    const root = measureRef.current;
-    if (!root) return;
-    const observer = new ResizeObserver(() => measureAndPack());
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [measureAndPack, data, resolvedLayoutId, isEditing]);
-
   useEffect(() => {
     if (!printMode) {
-      setIsReady(true);
       document.body.classList.remove('resume-print-export');
       delete document.body.dataset.printReady;
       delete document.body.dataset.printPageCount;
       return;
     }
 
-    let cancelled = false;
-    setIsReady(false);
     document.body.classList.add('resume-print-export');
-    document.body.dataset.printReady = 'false';
-    delete document.body.dataset.printPageCount;
+    document.body.dataset.printPageCount = String(pages.length);
+    document.body.dataset.printReady = 'true';
 
-    const waitForLayout = async () => {
-      await document.fonts.ready;
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (cancelled) return;
-      measureAndPack();
-      setPrintPackGeneration((generation) => generation + 1);
-    };
-
-    void waitForLayout();
     return () => {
-      cancelled = true;
       document.body.classList.remove('resume-print-export');
+      delete document.body.dataset.printReady;
+      delete document.body.dataset.printPageCount;
     };
-  }, [printMode, measureAndPack, data, resolvedLayoutId]);
-
-  useEffect(() => {
-    if (!printMode || printPackGeneration === 0) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const markReadyAfterPaint = async () => {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (cancelled) return;
-
-      const painted = document.querySelectorAll('.resume-print-page').length;
-      if (painted !== pages.length) {
-        // React commit may still be pending; retry on next frames.
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      }
-      if (cancelled) return;
-
-      document.body.dataset.printPageCount = String(pages.length);
-      setIsReady(true);
-      document.body.dataset.printReady = 'true';
-    };
-
-    void markReadyAfterPaint();
-    return () => {
-      cancelled = true;
-    };
-  }, [printMode, printPackGeneration, pages]);
+  }, [printMode, pages.length]);
 
   const pageBlocks = (page: PackedPage) =>
     page.blockIds
@@ -197,28 +115,8 @@ export default function ResumeFlowDocument({
 
   return (
     <div className="resume-flow-screen mx-auto" style={{ width: `${PAGE_WIDTH_MM}mm` }}>
-      {/* Off-screen measure tree — same edit chrome as visible pages */}
       <div
-        className="pointer-events-none absolute opacity-0"
-        aria-hidden
-        style={{ left: -10000, top: 0, width: `${PAGE_WIDTH_MM}mm` }}
-      >
-        <EditModeContext.Provider value={{ isEditing, toggle }}>
-          <div ref={measureRef} className={`resume-flow-body ${layoutDef.className}`} style={paperStyle}>
-            <FlowBlockList
-              blocks={blocks}
-              data={data}
-              hideContactInfo={hideContactInfo}
-              withMeasureIds
-            />
-          </div>
-        </EditModeContext.Provider>
-      </div>
-
-      <div
-        className={`resume-word-stack flex flex-col items-center ${printMode ? 'resume-flow-print' : ''} ${
-          printMode && isReady ? 'is-ready' : ''
-        }`}
+        className={`resume-word-stack flex flex-col items-center ${printMode ? 'resume-flow-print is-ready' : ''}`}
         data-print-page-count={printMode ? pages.length : undefined}
       >
         {pages.map((page, pageIndex) => (
@@ -236,7 +134,6 @@ export default function ResumeFlowDocument({
             style={{
               width: `${PAGE_WIDTH_MM}mm`,
               minHeight: `${PAGE_TOTAL_MM}mm`,
-              // Never clip — oversized atomic blocks grow the sheet instead of cutting text
               overflow: 'visible',
               marginBottom: !printMode && pageIndex < pages.length - 1 ? PAGE_GAP_PX : 0,
               boxSizing: 'border-box',
@@ -251,7 +148,7 @@ export default function ResumeFlowDocument({
                 blocks={pageBlocks(page)}
                 data={data}
                 onChange={onChange}
-                hideContactInfo={hideContactInfo}
+                hideContactInfo={hideContactInfo || documentModel.meta.hideContactInfo}
               />
             </div>
 

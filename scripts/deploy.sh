@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy resume app: install → Puppeteer Chrome → build → PM2 reload → save.
+# Deploy resume app: install → build → PM2 reload → save.
 # Aborts on any failure so a broken build never restarts the process.
 
 set -euo pipefail
@@ -35,8 +35,6 @@ echo "    npm:   $(command -v npm) ($(npm -v))"
 echo "    app:   $APP_NAME"
 
 # --- Dependencies ---
-# Skip npm ci when node_modules is healthy and package-lock.json is unchanged.
-# Force with: FORCE_INSTALL=1 ./scripts/deploy.sh   or   ./scripts/deploy.sh --install
 DEPS_STAMP="$ROOT_DIR/.deploy-deps-stamp"
 FORCE_INSTALL="${FORCE_INSTALL:-0}"
 for arg in "$@"; do
@@ -48,18 +46,18 @@ done
 need_install=0
 if [[ "$FORCE_INSTALL" == "1" ]]; then
   need_install=1
-  echo "[1/5] Installing dependencies (forced)..."
+  echo "[1/4] Installing dependencies (forced)..."
 elif [[ ! -x "$ROOT_DIR/node_modules/.bin/next" ]]; then
   need_install=1
-  echo "[1/5] Installing dependencies (next binary missing)..."
+  echo "[1/4] Installing dependencies (next binary missing)..."
 elif [[ -f package-lock.json && ( ! -f "$DEPS_STAMP" || package-lock.json -nt "$DEPS_STAMP" ) ]]; then
   need_install=1
-  echo "[1/5] Installing dependencies (package-lock.json changed)..."
+  echo "[1/4] Installing dependencies (package-lock.json changed)..."
 elif [[ ! -f package-lock.json && ( ! -f "$DEPS_STAMP" || package.json -nt "$DEPS_STAMP" ) ]]; then
   need_install=1
-  echo "[1/5] Installing dependencies (package.json changed)..."
+  echo "[1/4] Installing dependencies (package.json changed)..."
 else
-  echo "[1/5] Dependencies up to date — skipping install"
+  echo "[1/4] Dependencies up to date — skipping install"
 fi
 
 if [[ "$need_install" == "1" ]]; then
@@ -76,21 +74,8 @@ if [[ ! -x "$ROOT_DIR/node_modules/.bin/next" ]]; then
   exit 1
 fi
 
-# --- Puppeteer Chrome (PDF export) ---
-# Always use the real home cache — Cursor/agent sandboxes may override
-# PUPPETEER_CACHE_DIR to a temp path PM2 cannot see at runtime.
-export PUPPETEER_CACHE_DIR="${HOME}/.cache/puppeteer"
-echo "[2/5] Ensuring Puppeteer Chrome (cache: $PUPPETEER_CACHE_DIR)..."
-CHROME_BIN="$(node -e "process.stdout.write(require('puppeteer').executablePath())" 2>/dev/null || true)"
-if [[ -n "$CHROME_BIN" && -x "$CHROME_BIN" ]]; then
-  echo "    Chrome already installed — skipping download ($CHROME_BIN)"
-else
-  echo "    Chrome missing — installing..."
-  npx --yes puppeteer browsers install chrome
-fi
-
 # --- Build ---
-echo "[3/5] Building Next.js app..."
+echo "[2/4] Building Next.js app..."
 npm run build
 
 if [[ ! -f "$ROOT_DIR/.next/BUILD_ID" ]]; then
@@ -99,7 +84,7 @@ if [[ ! -f "$ROOT_DIR/.next/BUILD_ID" ]]; then
 fi
 
 # --- PM2 ---
-echo "[4/5] Reloading PM2 process: $APP_NAME"
+echo "[3/4] Reloading PM2 process: $APP_NAME"
 if ! command -v pm2 >/dev/null; then
   echo "error: pm2 not found on PATH" >&2
   exit 1
@@ -108,8 +93,8 @@ fi
 pm2 startOrReload ecosystem.config.cjs --only "$APP_NAME" --update-env
 pm2 save
 
-# --- Health check (non-fatal if URL is wrong; still report status) ---
-echo "[5/5] Checking process / health..."
+# --- Health check ---
+echo "[4/4] Checking process / health..."
 pm2 describe "$APP_NAME" | grep -E 'status|restarts|script path|exec cwd|node.js version' || true
 
 if command -v curl >/dev/null; then

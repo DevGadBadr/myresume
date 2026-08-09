@@ -10,7 +10,6 @@ import { PAGE_WIDTH_MM } from '@/lib/page-layout';
 
 const EDITOR_SHELL_MAX_WIDTH = `calc(${PAGE_WIDTH_MM}mm + 8rem)`;
 const EDITOR_TEMPLATES_MAX_WIDTH = 'min(100%, 1320px)';
-import { tryNormalizeResumeData } from '@/lib/resume-validation';
 import { DEFAULT_COLOR_THEME, normalizeColorTheme, type ColorTheme } from '@/lib/theme';
 import ResumeFlowDocument from '@/components/ResumeFlowDocument';
 import TemplateEditor from '@/components/TemplateEditor';
@@ -55,21 +54,25 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
-  const [autosaveReady, setAutosaveReady] = useState(false);
   const [theme, setTheme] = useState<ColorTheme>(DEFAULT_COLOR_THEME);
-  const skipNextAutosaveRef = useRef(true);
+  const skipNextDirtyRef = useRef(true);
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveSequenceRef = useRef(0);
   const resetStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    skipNextDirtyRef.current = true;
     setData(initialData);
     setActiveTemplateId(initialData.activeTemplateId ?? initialData.templates[0]?.id ?? DEFAULT_TEMPLATE_ID);
+    setSaveStatus('idle');
+    setSaveError(null);
   }, [initialData]);
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(RESUME_THEME_STORAGE_KEY);
     setTheme(normalizeColorTheme(storedTheme));
+    // Clear legacy autosave drafts once.
+    window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
   }, []);
 
   useEffect(() => {
@@ -79,105 +82,18 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
 
   useEffect(() => {
     if (!canEdit) {
-      setAutosaveReady(false);
       setIsEditing(false);
       return;
     }
 
-    const storedDraft = window.localStorage.getItem(RESUME_DRAFT_STORAGE_KEY);
-    if (storedDraft) {
-      try {
-        const parsed = JSON.parse(storedDraft) as { data?: unknown; updatedAt?: string };
-        const normalizedDraft = tryNormalizeResumeData(parsed.data);
-        if (normalizedDraft.ok) {
-          setData(normalizedDraft.data);
-          setActiveTemplateId(
-            normalizedDraft.data.activeTemplateId ??
-              normalizedDraft.data.templates[0]?.id ??
-              DEFAULT_TEMPLATE_ID
-          );
-          setSaveStatus('dirty');
-          setLastSavedAt(parsed.updatedAt ?? null);
-        } else {
-          window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
-        }
-      } catch {
-        window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
-      }
-    }
-
-    setAutosaveReady(true);
-  }, [canEdit]);
-
-  useEffect(() => {
-    if (!canEdit || !autosaveReady) {
+    if (skipNextDirtyRef.current) {
+      skipNextDirtyRef.current = false;
       return;
     }
-
-    if (skipNextAutosaveRef.current) {
-      skipNextAutosaveRef.current = false;
-      return;
-    }
-
-    window.localStorage.setItem(
-      RESUME_DRAFT_STORAGE_KEY,
-      JSON.stringify({ data, updatedAt: new Date().toISOString() })
-    );
 
     setSaveStatus((current) => (current === 'saving' ? current : 'dirty'));
     setSaveError(null);
-
-    const saveTimer = window.setTimeout(async () => {
-      const requestSequence = ++saveSequenceRef.current;
-      abortControllerRef.current?.abort();
-
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-      setSaveStatus('saving');
-
-      try {
-        const response = await fetch(`${APP_BASE_PATH}/api/resume`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-          signal: controller.signal,
-        });
-
-        const payload = (await response.json().catch(() => null)) as
-          | { savedAt?: string; error?: string }
-          | null;
-
-        if (!response.ok) {
-          throw new Error(payload?.error ?? 'Failed to save resume');
-        }
-
-        if (requestSequence !== saveSequenceRef.current) {
-          return;
-        }
-
-        setSaveStatus('saved');
-        setLastSavedAt(payload?.savedAt ?? new Date().toISOString());
-        window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
-
-        if (resetStatusTimerRef.current) {
-          clearTimeout(resetStatusTimerRef.current);
-        }
-
-        resetStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setSaveStatus('error');
-        setSaveError(error instanceof Error ? error.message : 'Failed to save resume');
-      }
-    }, 1000);
-
-    return () => {
-      clearTimeout(saveTimer);
-    };
-  }, [autosaveReady, canEdit, data]);
+  }, [canEdit, data]);
 
   useEffect(() => {
     if (!canEdit) {
@@ -204,8 +120,8 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
     };
   }, []);
 
-  const flushSave = useCallback(async () => {
-    if (!canEdit) {
+  const handleSave = useCallback(async () => {
+    if (!canEdit || saveStatus === 'saving') {
       return;
     }
 
@@ -250,9 +166,8 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
       }
       setSaveStatus('error');
       setSaveError(error instanceof Error ? error.message : 'Failed to save resume');
-      throw error;
     }
-  }, [canEdit, data]);
+  }, [canEdit, data, saveStatus]);
 
   const handleDownloadPDF = useCallback(async () => {
     if (pdfLoading) {
@@ -261,10 +176,6 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
 
     setPdfLoading(true);
     try {
-      if (canEdit && (saveStatus === 'dirty' || saveStatus === 'saving' || saveStatus === 'error')) {
-        await flushSave();
-      }
-
       const source = workspaceMode === 'main' ? 'library' : 'template';
       const templateId =
         source === 'template'
@@ -308,16 +219,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
     } finally {
       setPdfLoading(false);
     }
-  }, [
-    activeTemplateId,
-    canEdit,
-    data,
-    flushSave,
-    pdfLoading,
-    saveStatus,
-    theme,
-    workspaceMode,
-  ]);
+  }, [activeTemplateId, data, pdfLoading, theme, workspaceMode]);
 
   const handleLibraryLayoutChange = useCallback((nextLayoutId: ResumeLayoutId) => {
     setData((current) => ({ ...current, layoutId: nextLayoutId }));
@@ -349,18 +251,20 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
       : EDITOR_SHELL_MAX_WIDTH;
   const headerMaxWidth = shellMaxWidth;
 
-  const handleActiveTemplateChange = useCallback(
-    (templateId: string) => {
-      setActiveTemplateId(templateId);
-      setData((current) => ({ ...current, activeTemplateId: templateId }));
-    },
-    []
-  );
+  const handleActiveTemplateChange = useCallback((templateId: string) => {
+    setActiveTemplateId(templateId);
+    setData((current) => ({ ...current, activeTemplateId: templateId }));
+  }, []);
 
   const handleAiSavedToResumes = useCallback((templateId: string) => {
     setActiveTemplateId(templateId);
     setData((current) => ({ ...current, activeTemplateId: templateId }));
     setWorkspaceMode('templates');
+    setSaveStatus('dirty');
+  }, []);
+
+  const handleDataChange = useCallback((next: React.SetStateAction<ResumeData>) => {
+    setData(next);
   }, []);
 
   return (
@@ -447,6 +351,17 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
               {theme === 'dark' ? 'Light theme' : 'Dark theme'}
             </button>
 
+            {canEdit && (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saveStatus === 'saving' || saveStatus === 'idle' || saveStatus === 'saved'}
+                className="rounded bg-[#8B0000] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#6b0000] disabled:opacity-50"
+              >
+                {saveStatus === 'saving' ? 'Saving...' : 'Save'}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleDownloadPDF}
@@ -502,12 +417,12 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
             data={data}
             activeTemplateId={activeTemplateId}
             onActiveTemplateChange={handleActiveTemplateChange}
-            onChange={setData}
+            onChange={handleDataChange}
           />
         ) : workspaceMode === 'ai' && canEdit ? (
           <AiTailorPanel
             data={data}
-            onChange={setData}
+            onChange={handleDataChange}
             onSavedToResumes={handleAiSavedToResumes}
           />
         ) : (
@@ -536,7 +451,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
             )}
             <ResumeFlowDocument
               data={data}
-              onChange={setData}
+              onChange={handleDataChange}
               showPageGaps
               showShadow
               layoutId={data.layoutId}
