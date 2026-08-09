@@ -1,16 +1,20 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { ResumeData, ResumeLayoutId, ResumeTemplate, ResumeTemplateContent } from '@/types/resume';
-import { RESUME_LAYOUT_IDS } from '@/types/resume';
-import ResumeFlowDocument from '@/components/ResumeFlowDocument';
-import { RESUME_LAYOUTS, normalizeLayoutId } from '@/layouts';
 import {
   assembleTemplateResume,
   deepCloneContent,
   importSectionFromMain,
+  normalizeLayoutId,
+  RESUME_LAYOUT_IDS,
+  RESUME_LAYOUTS,
+  type ResumeData,
+  type ResumeLayoutId,
+  type ResumeTemplate,
+  type ResumeTemplateContent,
   type TemplateContentSectionKey,
-} from '@/lib/template-content';
+} from '@resume/core';
+import ResumeFlowDocument from '@/components/ResumeFlowDocument';
 
 interface TemplateEditorProps {
   data: ResumeData;

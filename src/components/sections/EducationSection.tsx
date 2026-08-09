@@ -1,6 +1,6 @@
 'use client';
 
-import type { EducationEntry } from '@/types/resume';
+import type { EducationEntry } from '@resume/core';
 import { useEditMode } from '@/context/EditModeContext';
 import EditableText from '@/components/EditableText';
 

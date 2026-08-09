@@ -8,8 +8,8 @@ import {
 } from '@/lib/ai/request';
 import { readSummary } from '@/lib/ai/resume-tools';
 import type { AiChatMessage } from '@/lib/ai/types';
+import { ResumeValidationError } from '@resume/core';
 import { getResumeData } from '@/lib/resume-store';
-import { ResumeValidationError } from '@/lib/resume-validation';
 
 function readMessages(value: unknown): AiChatMessage[] {
   if (!Array.isArray(value) || value.length === 0) {

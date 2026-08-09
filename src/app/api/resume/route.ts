@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAuthenticated } from '@/lib/auth';
-import { ResumeValidationError } from '@/lib/resume-validation';
+import { ResumeValidationError } from '@resume/core';
 import { getResumeData, saveResumeData } from '@/lib/resume-store';
 
 export async function GET() {

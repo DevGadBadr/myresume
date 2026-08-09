@@ -1,13 +1,22 @@
 'use client';
 
-import type { FlowBlock } from '@/lib/flow-blocks';
-import type { ResumeData, SectionKey } from '@/types/resume';
-import { SECTION_LABELS } from '@/layouts/types';
-import { getLayoutDefinition, normalizeLayoutId } from '@/layouts';
 import {
+  adjustSectionSpacer,
+  getLayoutDefinition,
+  getSpacerLinesAfter,
+  MAX_SECTION_SPACER_LINES,
+  MIN_SECTION_SPACER_LINES,
   moveSectionInOrder,
+  normalizeLayoutId,
+  removeSectionSpacer,
+  SECTION_LABELS,
+  SECTION_SPACER_LINE_REM,
   sectionOrderFromData,
-} from '@/lib/section-order';
+  upsertSectionSpacer,
+  type FlowBlock,
+  type ResumeData,
+  type SectionKey,
+} from '@resume/core';
 import Header from '@/components/sections/Header';
 import AboutMeSection from '@/components/sections/AboutMeSection';
 import ExperienceSection from '@/components/sections/ExperienceSection';
@@ -15,15 +24,6 @@ import ProjectsSection from '@/components/sections/ProjectsSection';
 import SkillsSection from '@/components/sections/SkillsSection';
 import EducationSection from '@/components/sections/EducationSection';
 import CertificatesSection from '@/components/sections/CertificatesSection';
-import {
-  adjustSectionSpacer,
-  getSpacerLinesAfter,
-  MAX_SECTION_SPACER_LINES,
-  MIN_SECTION_SPACER_LINES,
-  removeSectionSpacer,
-  SECTION_SPACER_LINE_REM,
-  upsertSectionSpacer,
-} from '@/lib/section-spacers';
 import { useEditMode } from '@/context/EditModeContext';
 
 interface FlowBlockRendererProps {

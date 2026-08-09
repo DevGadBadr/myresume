@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { CertEntry } from '@/types/resume';
+import type { CertEntry } from '@resume/core';
 import { useEditMode } from '@/context/EditModeContext';
 import EditableText from '@/components/EditableText';
 import { useSortable } from '@dnd-kit/sortable';

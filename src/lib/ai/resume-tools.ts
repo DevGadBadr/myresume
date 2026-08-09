@@ -1,12 +1,13 @@
-import type {
-  ExperienceEntry,
-  ProjectEntry,
-  ResumeTemplate,
-  ResumeTemplateContent,
-  SectionKey,
-  SkillEntry,
-} from '@/types/resume';
-import { ALL_SECTION_KEYS, isSectionKey } from '@/types/resume';
+import {
+  ALL_SECTION_KEYS,
+  isSectionKey,
+  type ExperienceEntry,
+  type ProjectEntry,
+  type ResumeTemplate,
+  type ResumeTemplateContent,
+  type SectionKey,
+  type SkillEntry,
+} from '@resume/core';
 import { compactDraftTemplate } from '@/lib/ai/compact-resume';
 import type { AiGenerateModelOutput, AiTailorSummary } from '@/lib/ai/types';
 

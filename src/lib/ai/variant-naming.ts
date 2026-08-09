@@ -1,4 +1,4 @@
-import type { ResumeTemplate } from '@/types/resume';
+import type { ResumeTemplate } from '@resume/core';
 
 function shortId() {
   if (typeof globalThis.crypto?.randomUUID === 'function') {

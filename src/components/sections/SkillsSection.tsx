@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { SkillEntry } from '@/types/resume';
+import type { SkillEntry } from '@resume/core';
 import { useEditMode } from '@/context/EditModeContext';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';

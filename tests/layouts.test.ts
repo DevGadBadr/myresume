@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  assembleTemplateResume,
+  DEFAULT_RESUME_DATA,
   getLayoutDefinition,
   normalizeLayoutId,
   resolveDocumentLayoutId,
   RESUME_LAYOUTS,
-} from '../src/layouts/index.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
-import { assembleTemplateResume } from '../src/lib/template-content.ts';
-import { tryNormalizeResumeData } from '../src/lib/resume-validation.ts';
+  tryNormalizeResumeData,
+} from '@resume/core';
 
 test('normalizeLayoutId falls back to classic', () => {
   assert.equal(normalizeLayoutId(undefined), 'classic');

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { createSessionToken, verifySessionToken } from '../src/lib/auth-token.ts';
 import {
   buildContentFromLegacySelection,
+  DEFAULT_RESUME_DATA,
+  normalizeLayoutSettings,
   normalizeResumeData,
   tryNormalizeResumeData,
-} from '../src/lib/resume-validation.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
-import { normalizeLayoutSettings } from '../src/lib/layout-settings.ts';
+} from '@resume/core';
 
 process.env.AUTH_SECRET ??= 'test-secret';
 process.env.ADMIN_USERNAME ??= 'admin';

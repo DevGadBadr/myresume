@@ -3,7 +3,7 @@ import { isAuthenticated } from '@/lib/auth';
 import { generateTailoredDraft } from '@/lib/ai/openai';
 import { readOptionalString, readRequiredString } from '@/lib/ai/request';
 import { getResumeData } from '@/lib/resume-store';
-import { ResumeValidationError } from '@/lib/resume-validation';
+import { ResumeValidationError } from '@resume/core';
 
 export async function POST(req: Request) {
   try {

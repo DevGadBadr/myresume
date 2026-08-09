@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSIC_LAYOUT } from '../src/layouts/index.ts';
 import {
+  buildFlowBlocks,
+  CLASSIC_LAYOUT,
+  DEFAULT_RESUME_DATA,
   moveSectionInOrder,
   resolveSectionOrder,
   sectionOrderFromData,
-} from '../src/lib/section-order.ts';
-import { buildFlowBlocks } from '../src/lib/flow-blocks.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
-import type { SectionKey } from '../src/types/resume.ts';
+  type SectionKey,
+} from '@resume/core';
 
 test('resolveSectionOrder falls back to layout default', () => {
   const order = resolveSectionOrder(undefined, CLASSIC_LAYOUT);

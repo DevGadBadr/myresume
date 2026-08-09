@@ -14,7 +14,7 @@ import {
   withUniqueSavedName,
 } from '../src/lib/ai/variant-naming.ts';
 import { createDraftTemplateFromLibrary } from '../src/lib/ai/draft-factory.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
+import { DEFAULT_RESUME_DATA } from '@resume/core';
 
 test('compactLibrary strips deployment credentials and page-break chrome', () => {
   const compact = compactLibrary(DEFAULT_RESUME_DATA);

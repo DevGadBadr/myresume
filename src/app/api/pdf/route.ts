@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createResumePdf } from '@resume/api/create-pdf';
 import { normalizePrintSource } from '@/lib/pdf/print-source';
-import { tryNormalizeResumeData } from '@/lib/resume-validation';
+import { tryNormalizeResumeData } from '@resume/core';
 import { getResumeData } from '@/lib/resume-store';
 import { normalizeColorTheme } from '@/lib/theme';
 

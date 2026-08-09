@@ -1,9 +1,12 @@
 import { connectDB } from '@/lib/mongodb';
-import { DEFAULT_RESUME_DATA } from '@/lib/defaultData';
+import {
+  DEFAULT_RESUME_DATA,
+  normalizeResumeData,
+  normalizeStoredResume,
+  type ResumeData,
+} from '@resume/core';
 import { Resume } from '@/lib/models/Resume';
 import { RESUME_DOCUMENT_SLUG } from '@/lib/config';
-import { normalizeResumeData, normalizeStoredResume } from '@/lib/resume-validation';
-import type { ResumeData } from '@/types/resume';
 
 type ResumeLeanDocument = ResumeData & {
   _id?: unknown;

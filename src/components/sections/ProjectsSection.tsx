@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { ProjectEntry } from '@/types/resume';
+import type { ProjectEntry } from '@resume/core';
 import { useEditMode } from '@/context/EditModeContext';
 import EditableText from '@/components/EditableText';
 import WordLikeBulletList from '@/components/editor/WordLikeBulletList';

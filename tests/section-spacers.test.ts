@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjustSectionSpacer,
+  buildFlowBlocks,
+  CLASSIC_LAYOUT,
   clampSpacerLines,
+  DEFAULT_RESUME_DATA,
   getSpacerLinesAfter,
   normalizeSectionSpacers,
   removeSectionSpacer,
   upsertSectionSpacer,
-} from '../src/lib/section-spacers.ts';
-import { buildFlowBlocks } from '../src/lib/flow-blocks.ts';
-import { CLASSIC_LAYOUT } from '../src/layouts/index.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
+} from '@resume/core';
 
 test('clampSpacerLines bounds values', () => {
   assert.equal(clampSpacerLines(0), 1);

@@ -3,10 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ResumeData } from '@/types/resume';
+import {
+  DEFAULT_TEMPLATE_ID,
+  normalizeLayoutId,
+  PAGE_WIDTH_MM,
+  RESUME_LAYOUT_IDS,
+  RESUME_LAYOUTS,
+  type ResumeData,
+  type ResumeLayoutId,
+} from '@resume/core';
 import { EditModeContext } from '@/context/EditModeContext';
-import { APP_BASE_PATH, RESUME_DRAFT_STORAGE_KEY, RESUME_THEME_STORAGE_KEY } from '@/lib/config';
-import { PAGE_WIDTH_MM } from '@/lib/page-layout';
+import { APP_BASE_PATH, RESUME_THEME_STORAGE_KEY } from '@/lib/config';
 
 const EDITOR_SHELL_MAX_WIDTH = `calc(${PAGE_WIDTH_MM}mm + 8rem)`;
 const EDITOR_TEMPLATES_MAX_WIDTH = 'min(100%, 1320px)';
@@ -14,9 +21,6 @@ import { DEFAULT_COLOR_THEME, normalizeColorTheme, type ColorTheme } from '@/lib
 import ResumeFlowDocument from '@/components/ResumeFlowDocument';
 import TemplateEditor from '@/components/TemplateEditor';
 import AiTailorPanel from '@/components/ai/AiTailorPanel';
-import { DEFAULT_TEMPLATE_ID } from '@/lib/resume-template';
-import { normalizeLayoutId, RESUME_LAYOUTS } from '@/layouts';
-import { RESUME_LAYOUT_IDS, type ResumeLayoutId } from '@/types/resume';
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 type WorkspaceMode = 'main' | 'templates' | 'ai';
@@ -71,8 +75,6 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(RESUME_THEME_STORAGE_KEY);
     setTheme(normalizeColorTheme(storedTheme));
-    // Clear legacy autosave drafts once.
-    window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
   }, []);
 
   useEffect(() => {
@@ -154,7 +156,6 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
 
       setSaveStatus('saved');
       setLastSavedAt(payload?.savedAt ?? new Date().toISOString());
-      window.localStorage.removeItem(RESUME_DRAFT_STORAGE_KEY);
 
       if (resetStatusTimerRef.current) {
         clearTimeout(resetStatusTimerRef.current);

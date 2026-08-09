@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFlowBlocks } from '../src/lib/flow-blocks.ts';
-import { packFlowBlocks } from '../src/lib/flow-packer.ts';
-import { CLASSIC_LAYOUT } from '../src/layouts/index.ts';
-import { DEFAULT_RESUME_DATA } from '../src/lib/defaultData.ts';
+import {
+  buildFlowBlocks,
+  CLASSIC_LAYOUT,
+  DEFAULT_RESUME_DATA,
+  packFlowBlocks,
+} from '@resume/core';
 
 test('buildFlowBlocks keeps entries atomic and headings keepWithNext', () => {
   const blocks = buildFlowBlocks(DEFAULT_RESUME_DATA, CLASSIC_LAYOUT);

@@ -23,7 +23,7 @@ import type {
   AiTailorSummary,
 } from '@/lib/ai/types';
 import { createDraftTemplateFromLibrary } from '@/lib/ai/draft-factory';
-import type { ResumeData, ResumeTemplate } from '@/types/resume';
+import type { ResumeData, ResumeTemplate } from '@resume/core';
 
 const MAX_CHAT_STEPS = 4;
 const MAX_CHAT_HISTORY_TURNS = 6;

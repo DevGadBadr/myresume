@@ -33,16 +33,16 @@ When you use the provided `docker-compose.yml`, the Mongo container reads `.env.
 ## Editing Model
 
 - Structured sections (experience, projects, certificates, etc.) with Word-like typing inside text fields and bullets (Enter adds a line or bullet).
-- Continuous document flow with A4 page boundary guides — no JS page packer clipping.
+- Word-like A4 page stack: content is measured and packed atomically so entries never clip mid-block at a page boundary.
+- Explicit Save only (no autosave). Download may use unsaved in-memory data.
 - Multiple resume variants under the Resumes workspace; each can pick a layout: Classic, Split, or Compact.
-- PDF download uses the active resume variant.
+- PDF download: Library → full library; Resumes/AI → selected template.
 - **AI** workspace: paste a job description to generate a tailored draft from the library, review Content Added / library proposals / gaps, refine via chat, then optionally Save as a new Resumes variant (unchecked by default = generate and forget).
 
 ## Deployment Notes
 
 - The app expects a long-lived Node server, not a serverless runtime.
-- The PDF route launches Puppeteer on the server and renders the internal print page.
-- Ensure the VPS has Chromium dependencies available for Puppeteer.
+- PDF export is vector via pdfkit (`POST /api/pdf`); no Puppeteer or Chromium.
 - Production is served behind nginx at `https://devgadbadr.me/myresume`.
 - The recommended runtime is PM2 using `ecosystem.config.cjs`.
 - GitHub Actions deploys automatically on pushes to `master` by using a self-hosted runner installed on the VPS.
@@ -53,7 +53,7 @@ When you use the provided `docker-compose.yml`, the Mongo container reads `.env.
   - Node and npm, including `nvm` if Node is installed through it
   - PM2
 - The workflow updates the live checkout with `git fetch origin` and `git reset --hard origin/master`, then runs `bash scripts/deploy.sh`.
-- `scripts/deploy.sh` performs `npm ci`, installs Puppeteer Chrome, builds the app, and reloads PM2 for `resume-3007`.
+- `scripts/deploy.sh` performs `npm install` (when needed), builds the app, and reloads PM2 for `resume-3007`.
 - Use a dedicated deployment checkout only; avoid manual edits in `/root/Gad/web/Apps/resume` because deploy resets it to `origin/master`.
 - The VPS must keep a non-committed `.env.production.local` or `.env.local` with:
   - `MONGODB_URI`

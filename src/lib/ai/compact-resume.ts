@@ -1,4 +1,4 @@
-import type { ResumeData, ResumeTemplate } from '@/types/resume';
+import type { ResumeData, ResumeTemplate } from '@resume/core';
 import type { CompactDraft, CompactLibrary } from '@/lib/ai/types';
 
 export function compactLibrary(data: ResumeData): CompactLibrary {

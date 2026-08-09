@@ -1,6 +1,5 @@
-import type { ResumeData, ResumeTemplate } from '@/types/resume';
-import { deepCloneContent } from '@/lib/template-content';
-import { normalizeLayoutId } from '@/layouts';
+import type { ResumeData, ResumeTemplate } from '@resume/core';
+import { deepCloneContent, normalizeLayoutId } from '@resume/core';
 import {
   buildVariantDisplayName,
   createVariantTemplateId,

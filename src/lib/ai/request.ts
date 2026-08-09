@@ -1,5 +1,9 @@
-import type { ResumeData, ResumeTemplate } from '@/types/resume';
-import { ResumeValidationError, normalizeResumeData } from '@/lib/resume-validation';
+import {
+  normalizeResumeData,
+  ResumeValidationError,
+  type ResumeData,
+  type ResumeTemplate,
+} from '@resume/core';
 
 export function normalizeIncomingDraftTemplate(
   library: ResumeData,

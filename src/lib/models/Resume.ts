@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import type { ResumeData } from '@/types/resume';
+import type { ResumeData } from '@resume/core';
 
 export interface ResumeDocument extends ResumeData {
   slug: string;

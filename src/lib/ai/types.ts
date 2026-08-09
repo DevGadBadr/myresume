@@ -1,4 +1,4 @@
-import type { ResumeTemplate, SectionKey } from '@/types/resume';
+import type { ResumeTemplate, SectionKey } from '@resume/core';
 
 export type AiContentAddedKind =
   | 'soft_skill'

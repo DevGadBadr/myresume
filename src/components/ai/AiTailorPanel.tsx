@@ -1,11 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import type { ResumeData, ResumeTemplate } from '@/types/resume';
+import { assembleTemplateResume, type ResumeData, type ResumeTemplate } from '@resume/core';
 import { APP_BASE_PATH } from '@/lib/config';
 import type { AiChatMessage, AiGenerateResponse, AiTailorSummary } from '@/lib/ai/types';
 import { withUniqueSavedName } from '@/lib/ai/variant-naming';
-import { assembleTemplateResume } from '@/lib/template-content';
 import ResumeFlowDocument from '@/components/ResumeFlowDocument';
 import AiGenerateWizard from '@/components/ai/AiGenerateWizard';
 import { EditModeContext } from '@/context/EditModeContext';
