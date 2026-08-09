@@ -67,6 +67,11 @@
     color: var(--resume-text);
   }
 
+  option {
+    background-color: var(--resume-panel);
+    color: var(--resume-text);
+  }
+
   input::placeholder,
   textarea::placeholder {
     color: var(--resume-subtle);

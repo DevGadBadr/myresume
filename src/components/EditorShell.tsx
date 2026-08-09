@@ -13,6 +13,7 @@ import {
   type ResumeLayoutId,
 } from '@resume/core';
 import { EditModeContext } from '@/context/EditModeContext';
+import { useDialog } from '@/context/DialogContext';
 import { APP_BASE_PATH, RESUME_THEME_STORAGE_KEY } from '@/lib/config';
 
 const EDITOR_SHELL_MAX_WIDTH = `calc(${PAGE_WIDTH_MM}mm + 8rem)`;
@@ -47,6 +48,7 @@ function formatSavedAt(savedAt: string | null) {
 
 export default function EditorShell({ initialData, canEdit }: EditorShellProps) {
   const router = useRouter();
+  const { alert } = useDialog();
   const [data, setData] = useState<ResumeData>(initialData);
   const [isEditing, setIsEditing] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('main');
@@ -216,11 +218,14 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       console.error(error);
-      window.alert('PDF generation failed. Please try again.');
+      await alert({
+        title: 'PDF download failed',
+        message: 'PDF generation failed. Please try again.',
+      });
     } finally {
       setPdfLoading(false);
     }
-  }, [activeTemplateId, data, pdfLoading, theme, workspaceMode]);
+  }, [activeTemplateId, alert, data, pdfLoading, theme, workspaceMode]);
 
   const handleLibraryLayoutChange = useCallback((nextLayoutId: ResumeLayoutId) => {
     setData((current) => ({ ...current, layoutId: nextLayoutId }));
@@ -238,11 +243,14 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
       router.refresh();
     } catch (error) {
       console.error(error);
-      window.alert('Logout failed. Please try again.');
+      await alert({
+        title: 'Sign out failed',
+        message: 'Logout failed. Please try again.',
+      });
     } finally {
       setLogoutLoading(false);
     }
-  }, [router]);
+  }, [alert, router]);
 
   const savedAtLabel = formatSavedAt(lastSavedAt);
   const editEnabled = canEdit && isEditing;

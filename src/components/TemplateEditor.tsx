@@ -15,6 +15,7 @@ import {
   type TemplateContentSectionKey,
 } from '@resume/core';
 import ResumeFlowDocument from '@/components/ResumeFlowDocument';
+import { useDialog } from '@/context/DialogContext';
 
 interface TemplateEditorProps {
   data: ResumeData;
@@ -48,6 +49,7 @@ export default function TemplateEditor({
   onActiveTemplateChange,
   onChange,
 }: TemplateEditorProps) {
+  const { confirm } = useDialog();
   const template =
     data.templates.find((item) => item.id === activeTemplateId) ?? data.templates[0];
 
@@ -117,14 +119,17 @@ export default function TemplateEditor({
     [onChange, template]
   );
 
-  const importFromMain = (section: TemplateContentSectionKey | 'all') => {
+  const importFromMain = async (section: TemplateContentSectionKey | 'all') => {
     if (!template) return;
 
     const label =
       IMPORT_SECTIONS.find((item) => item.key === section)?.label ?? 'selected sections';
-    const confirmed = window.confirm(
-      `Replace "${label}" in "${template.name}" with a copy from the library? This cannot be undone.`
-    );
+    const confirmed = await confirm({
+      title: 'Import from library',
+      message: `Replace "${label}" in "${template.name}" with a copy from the library? This cannot be undone.`,
+      confirmLabel: 'Import',
+      danger: true,
+    });
     if (!confirmed) return;
 
     updateTemplateContent(template.id, (content) => {
@@ -174,8 +179,16 @@ export default function TemplateEditor({
     onActiveTemplateChange(id);
   };
 
-  const deleteTemplate = () => {
+  const deleteTemplate = async () => {
     if (!template || data.templates.length <= 1) return;
+    const confirmed = await confirm({
+      title: 'Delete resume',
+      message: `Delete "${template.name}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     const nextTemplates = data.templates.filter((item) => item.id !== template.id);
     const nextId = nextTemplates[0].id;
     onChange((current) => ({
@@ -191,15 +204,23 @@ export default function TemplateEditor({
   }
 
   const previewData = assembleTemplateResume(data, template);
+  const sectionImports = IMPORT_SECTIONS.filter((section) => section.key !== 'all');
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]">
-      <aside className="no-print rounded border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+      <aside className="no-print space-y-4 rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-4 shadow-sm">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--resume-text)]">Resumes</h2>
+          <p className="mt-1 text-xs text-[var(--resume-muted)]">
+            Manage variants for different roles
+          </p>
+        </div>
+
+        <div className="space-y-2">
           <select
             value={template.id}
             onChange={(event) => onActiveTemplateChange(event.target.value)}
-            className="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1.5 text-sm"
+            className="w-full rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] px-2 py-1.5 text-sm text-[var(--resume-text)]"
           >
             {data.templates.map((item) => (
               <option key={item.id} value={item.id}>
@@ -207,32 +228,45 @@ export default function TemplateEditor({
               </option>
             ))}
           </select>
-          <button type="button" onClick={createTemplate} className="rounded border px-2 py-1 text-xs">
-            New
-          </button>
-          <button type="button" onClick={duplicateTemplate} className="rounded border px-2 py-1 text-xs">
-            Duplicate
-          </button>
-          <button
-            type="button"
-            onClick={deleteTemplate}
-            disabled={data.templates.length <= 1}
-            className="rounded border border-red-200 px-2 py-1 text-xs text-red-600 disabled:opacity-40"
-          >
-            Delete
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={createTemplate}
+              className="rounded bg-[var(--resume-text)] px-2.5 py-1 text-xs text-[var(--resume-paper)] transition-colors hover:opacity-85"
+            >
+              New
+            </button>
+            <button
+              type="button"
+              onClick={duplicateTemplate}
+              className="rounded border border-[var(--resume-border)] px-2.5 py-1 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)]"
+            >
+              Duplicate
+            </button>
+            <button
+              type="button"
+              onClick={deleteTemplate}
+              disabled={data.templates.length <= 1}
+              className="ml-auto rounded border border-[var(--resume-danger)] px-2.5 py-1 text-xs text-[var(--resume-danger)] transition-colors hover:bg-[var(--resume-danger-soft)] disabled:opacity-40"
+            >
+              Delete
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-3 border-b border-gray-200 pb-4">
-          <label className="block text-xs font-semibold text-gray-600">
+        <section className="space-y-3 border-t border-[var(--resume-border)] pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--resume-muted)]">
+            Details
+          </h3>
+          <label className="block text-xs font-semibold text-[var(--resume-muted)]">
             Resume name
             <input
               value={template.name}
               onChange={(event) => updateTemplate(template.id, { name: event.target.value })}
-              className="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-normal"
+              className="mt-1 w-full rounded border border-[var(--resume-border)] bg-transparent px-2 py-1.5 text-sm font-normal text-[var(--resume-text)]"
             />
           </label>
-          <label className="block text-xs font-semibold text-gray-600">
+          <label className="block text-xs font-semibold text-[var(--resume-muted)]">
             Target title override
             <input
               value={template.targetTitle ?? ''}
@@ -240,10 +274,13 @@ export default function TemplateEditor({
                 updateTemplate(template.id, { targetTitle: event.target.value })
               }
               placeholder={data.personalInfo.title}
-              className="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-normal"
+              className="mt-1 w-full rounded border border-[var(--resume-border)] bg-transparent px-2 py-1.5 text-sm font-normal text-[var(--resume-text)]"
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label
+            className="flex items-center gap-2 text-sm text-[var(--resume-text)]"
+            title="Hide contact information in this resume"
+          >
             <input
               type="checkbox"
               checked={template.hideContactInfo}
@@ -251,20 +288,20 @@ export default function TemplateEditor({
                 updateTemplate(template.id, { hideContactInfo: event.target.checked })
               }
             />
-            Hide contact information in this resume
+            Hide contact info
           </label>
           <div>
-            <p className="text-xs font-semibold text-gray-600">Layout</p>
+            <p className="text-xs font-semibold text-[var(--resume-muted)]">Layout</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {RESUME_LAYOUT_IDS.map((id) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => updateTemplate(template.id, { layoutId: id as ResumeLayoutId })}
-                  className={`rounded border px-2 py-1 text-xs ${
+                  className={`rounded border px-2.5 py-1 text-xs transition-colors ${
                     normalizeLayoutId(template.layoutId ?? data.layoutId) === id
-                      ? 'border-gray-900 bg-gray-900 text-white'
-                      : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                      ? 'border-[var(--resume-text)] bg-[var(--resume-text)] text-[var(--resume-paper)]'
+                      : 'border-[var(--resume-border)] text-[var(--resume-muted)] hover:bg-[var(--resume-hover)]'
                   }`}
                   title={RESUME_LAYOUTS[id].description}
                 >
@@ -273,29 +310,36 @@ export default function TemplateEditor({
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="mt-4 space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+        <section className="space-y-2 border-t border-[var(--resume-border)] pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--resume-muted)]">
             Import from library
           </h3>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--resume-muted)]">
             Copy content from the Library workspace into this template. Library edits do not sync
             automatically.
           </p>
+          <button
+            type="button"
+            onClick={() => importFromMain('all')}
+            className="w-full rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs font-medium text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)]"
+          >
+            Import all
+          </button>
           <div className="flex flex-wrap gap-1.5">
-            {IMPORT_SECTIONS.map((section) => (
+            {sectionImports.map((section) => (
               <button
                 key={section.key}
                 type="button"
                 onClick={() => importFromMain(section.key)}
-                className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50"
+                className="rounded border border-[var(--resume-border)] px-2 py-1 text-xs text-[var(--resume-muted)] transition-colors hover:bg-[var(--resume-hover)] hover:text-[var(--resume-text)]"
               >
                 {section.label}
               </button>
             ))}
           </div>
-        </div>
+        </section>
       </aside>
 
       <div>
