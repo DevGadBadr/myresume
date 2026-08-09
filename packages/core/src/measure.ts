@@ -2,13 +2,14 @@ import type { FlowBlock } from './flow-blocks';
 import type { ResumeLayoutDefinition } from './layouts/types';
 import {
   LAYOUT_PROFILE,
+  measureChipRowsHeight,
   spacerHeightPx,
   type LayoutDensity,
+  MM_TO_PX,
 } from './layout-profile';
 import { pageContentWidthMm } from './page-layout';
 import type { PageMarginsMm, ResumeData } from './types/resume';
 import { htmlToPlainText, wrapTextLines } from './text-layout';
-import { MM_TO_PX } from './layout-profile';
 
 function contentWidthPx(margins: PageMarginsMm): number {
   return pageContentWidthMm(margins) * MM_TO_PX;
@@ -32,8 +33,14 @@ function textBlockHeight(
 
 function measureHeader(data: ResumeData, maxWidthPx: number): number {
   const { fonts, spacing } = LAYOUT_PROFILE;
-  let h = fonts.namePx * 1.2 + fonts.titlePx * 1.3 + spacing.headerBottomPx;
-  // contact row (approx one wrap line)
+  let h =
+    fonts.namePx * 1.15 +
+    fonts.titlePx * 1.35 +
+    spacing.contactGapYPx +
+    spacing.headerPaddingBottomPx +
+    spacing.headerBorderPx +
+    spacing.headerMarginBottomPx;
+
   const contactBits = [
     data.personalInfo.email,
     data.personalInfo.location,
@@ -41,21 +48,32 @@ function measureHeader(data: ResumeData, maxWidthPx: number): number {
     ...data.personalInfo.links.map((l) => l.label),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('  ·  ');
   h += textBlockHeight(contactBits, fonts.contactPx, 1.3, maxWidthPx);
   return h;
 }
 
 function measureHeading(): number {
-  return LAYOUT_PROFILE.fonts.headingPx * 1.4 + LAYOUT_PROFILE.spacing.headingBottomPx;
+  const { fonts, spacing } = LAYOUT_PROFILE;
+  return (
+    fonts.headingPx * 1.35 +
+    spacing.headingPadBottomPx +
+    spacing.headingBorderPx +
+    spacing.headingBottomPx
+  );
 }
 
 function measureAbout(data: ResumeData, maxWidthPx: number): number {
-  return textBlockHeight(
-    data.about,
-    LAYOUT_PROFILE.fonts.bodyPx,
-    LAYOUT_PROFILE.spacing.aboutLineHeight,
-    maxWidthPx
+  const { fonts, spacing } = LAYOUT_PROFILE;
+  const innerWidth = Math.max(
+    40,
+    maxWidthPx - spacing.aboutPadLeftPx - spacing.aboutAccentBarPx
+  );
+  // Quoted body: approximate extra width of surrounding quotes
+  const quoted = `"${htmlToPlainText(data.about)}"`;
+  return (
+    textBlockHeight(quoted, fonts.bodyPx, spacing.aboutLineHeight, innerWidth) +
+    spacing.aboutPadYPx * 2
   );
 }
 
@@ -67,7 +85,10 @@ function measureExperience(
   const item = data.experience.find((e) => e.id === entryId);
   if (!item) return 40;
   const { fonts, spacing } = LAYOUT_PROFILE;
-  let h = fonts.bodyPx * 1.3 + fonts.metaPx * 1.2 + spacing.entryGapPx;
+  // Two-column meta: role (+ optional subtitle) left; period (+ company) right
+  const leftLines = 1 + (item.roleSubtitle ? 1 : 0);
+  const rightLines = 1 + (item.company ? 1 : 0);
+  let h = Math.max(leftLines, rightLines) * fonts.bodyPx * 1.25 + spacing.entryGapPx;
   const bulletWidth = maxWidthPx - spacing.bulletIndentPx;
   for (const bullet of item.bullets) {
     h += textBlockHeight(
@@ -78,6 +99,7 @@ function measureExperience(
     );
     h += spacing.bulletLineGapPx;
   }
+  h += spacing.entryRuleGapPx;
   return h;
 }
 
@@ -109,29 +131,23 @@ function measureProject(
     h += spacing.bulletLineGapPx;
   }
   if (item.tags.length) {
-    h += fonts.tagPx * 1.6 + 4;
+    h += measureChipRowsHeight(item.tags, maxWidthPx) + 4;
   }
   if (item.deployment?.url) {
     h += fonts.metaPx * 1.4 + 8;
   }
+  h += spacing.entryRuleGapPx;
   return h;
 }
 
-function measureEducation(
-  data: ResumeData,
-  entryId: string | undefined,
-  maxWidthPx: number
-): number {
+function measureEducation(data: ResumeData, entryId: string | undefined): number {
   const item = data.education.find((e) => e.id === entryId);
   if (!item) return 36;
-  return (
-    textBlockHeight(
-      `${item.degree} — ${item.institution} ${item.period}`,
-      LAYOUT_PROFILE.fonts.bodyPx,
-      1.35,
-      maxWidthPx
-    ) + 4
-  );
+  const { fonts, spacing } = LAYOUT_PROFILE;
+  let h = fonts.bodyPx * 1.25;
+  if (item.institution) h += fonts.metaPx * 1.3;
+  h += spacing.entryGapPx;
+  return h;
 }
 
 function measureCertificate(
@@ -141,26 +157,22 @@ function measureCertificate(
 ): number {
   const item = data.certificates.find((e) => e.id === entryId);
   if (!item) return 36;
+  const { fonts, spacing } = LAYOUT_PROFILE;
   let h = textBlockHeight(
     `${item.title} — ${item.issuer}`,
-    LAYOUT_PROFILE.fonts.bodyPx,
+    fonts.bodyPx,
     1.35,
     maxWidthPx
   );
-  h += LAYOUT_PROFILE.fonts.metaPx * 1.3 + 4;
+  h += fonts.metaPx * 1.3 + 4;
+  if (item.link) h += fonts.metaPx * 1.3;
+  h += spacing.entryGapPx;
   return h;
 }
 
 function measureSkills(data: ResumeData, maxWidthPx: number): number {
-  const labels = data.skills.map((s) => s.label).join(' · ');
-  return (
-    textBlockHeight(
-      labels || 'Skills',
-      LAYOUT_PROFILE.fonts.tagPx,
-      1.5,
-      maxWidthPx
-    ) + 4
-  );
+  const labels = data.skills.map((s) => s.label).filter(Boolean);
+  return measureChipRowsHeight(labels.length ? labels : ['Skills'], maxWidthPx) + 4;
 }
 
 /**
@@ -197,7 +209,7 @@ export function measureBlocks(
         height = measureProject(data, block.entryId, maxWidth);
         break;
       case 'education':
-        height = measureEducation(data, block.entryId, maxWidth);
+        height = measureEducation(data, block.entryId);
         break;
       case 'certificate':
         height = measureCertificate(data, block.entryId, maxWidth);

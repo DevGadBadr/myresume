@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   DEFAULT_TEMPLATE_ID,
   normalizeLayoutId,
-  PAGE_WIDTH_MM,
   RESUME_LAYOUT_IDS,
   RESUME_LAYOUTS,
   type ResumeData,
@@ -15,9 +14,7 @@ import {
 import { EditModeContext } from '@/context/EditModeContext';
 import { useDialog } from '@/context/DialogContext';
 import { APP_BASE_PATH, RESUME_THEME_STORAGE_KEY } from '@/lib/config';
-
-const EDITOR_SHELL_MAX_WIDTH = `calc(${PAGE_WIDTH_MM}mm + 8rem)`;
-const EDITOR_TEMPLATES_MAX_WIDTH = 'min(100%, 1320px)';
+import { EDITOR_HEADER_MAX_WIDTH, EDITOR_PREVIEW_MAX_WIDTH } from '@/lib/editor-layout';
 import { DEFAULT_COLOR_THEME, normalizeColorTheme, type ColorTheme } from '@/lib/theme';
 import ResumeFlowDocument from '@/components/ResumeFlowDocument';
 import TemplateEditor from '@/components/TemplateEditor';
@@ -254,11 +251,6 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
 
   const savedAtLabel = formatSavedAt(lastSavedAt);
   const editEnabled = canEdit && isEditing;
-  const shellMaxWidth =
-    workspaceMode === 'templates' || workspaceMode === 'ai'
-      ? EDITOR_TEMPLATES_MAX_WIDTH
-      : EDITOR_SHELL_MAX_WIDTH;
-  const headerMaxWidth = shellMaxWidth;
 
   const handleActiveTemplateChange = useCallback((templateId: string) => {
     setActiveTemplateId(templateId);
@@ -283,7 +275,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
       <div className="no-print sticky top-0 z-50 border-b border-[var(--resume-border)] bg-[var(--resume-panel)] shadow-sm">
         <div
           className="mx-auto flex items-center justify-between gap-3 px-6 py-2"
-          style={{ maxWidth: headerMaxWidth }}
+          style={{ maxWidth: EDITOR_HEADER_MAX_WIDTH }}
         >
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--resume-muted)]">
@@ -294,37 +286,40 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
             )}
           </div>
 
-          <div className="flex shrink-0 flex-nowrap items-center gap-3 overflow-x-auto">
-            {saveStatus !== 'idle' && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-medium transition-all ${
-                  saveStatus === 'saving'
-                    ? 'bg-yellow-100 text-yellow-700'
-                    : saveStatus === 'saved'
-                      ? 'bg-green-100 text-green-700'
-                      : saveStatus === 'dirty'
-                        ? 'bg-slate-100 text-slate-700'
-                        : 'bg-red-100 text-red-700'
-                }`}
-              >
-                {saveStatus === 'saving'
-                  ? 'Saving...'
-                  : saveStatus === 'saved'
-                    ? 'Saved'
-                    : saveStatus === 'dirty'
-                      ? 'Unsaved changes'
-                      : 'Save failed'}
-              </span>
+          <div className="flex shrink-0 flex-nowrap items-center gap-5 overflow-x-auto">
+            {(saveStatus !== 'idle' || saveError) && (
+              <div className="flex items-center gap-2">
+                {saveStatus !== 'idle' && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium transition-all ${
+                      saveStatus === 'saving'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : saveStatus === 'saved'
+                          ? 'bg-green-100 text-green-700'
+                          : saveStatus === 'dirty'
+                            ? 'bg-slate-100 text-slate-700'
+                            : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {saveStatus === 'saving'
+                      ? 'Saving...'
+                      : saveStatus === 'saved'
+                        ? 'Saved'
+                        : saveStatus === 'dirty'
+                          ? 'Unsaved changes'
+                          : 'Save failed'}
+                  </span>
+                )}
+                {saveError && <span className="text-xs text-red-600">{saveError}</span>}
+              </div>
             )}
-
-            {saveError && <span className="text-xs text-red-600">{saveError}</span>}
 
             {canEdit && (
               <div className="flex rounded border border-[var(--resume-border)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setWorkspaceMode('main')}
-                  className={`rounded px-2 py-1 text-xs ${
+                  className={`rounded px-2.5 py-1 text-xs ${
                     workspaceMode === 'main' ? 'bg-[var(--resume-text)] text-[var(--resume-paper)]' : 'text-[var(--resume-muted)]'
                   }`}
                 >
@@ -333,7 +328,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
                 <button
                   type="button"
                   onClick={() => setWorkspaceMode('templates')}
-                  className={`rounded px-2 py-1 text-xs ${
+                  className={`rounded px-2.5 py-1 text-xs ${
                     workspaceMode === 'templates' ? 'bg-[var(--resume-text)] text-[var(--resume-paper)]' : 'text-[var(--resume-muted)]'
                   }`}
                 >
@@ -342,7 +337,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
                 <button
                   type="button"
                   onClick={() => setWorkspaceMode('ai')}
-                  className={`rounded px-2 py-1 text-xs ${
+                  className={`rounded px-2.5 py-1 text-xs ${
                     workspaceMode === 'ai' ? 'bg-[var(--resume-text)] text-[var(--resume-paper)]' : 'text-[var(--resume-muted)]'
                   }`}
                 >
@@ -351,76 +346,74 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
-              className="rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)]"
-              aria-pressed={theme === 'dark'}
-            >
-              {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-            </button>
-
-            {canEdit && (
+            <div className="flex shrink-0 flex-nowrap items-center gap-4">
               <button
                 type="button"
-                onClick={handleSave}
-                disabled={saveStatus === 'saving' || saveStatus === 'idle' || saveStatus === 'saved'}
-                className="rounded bg-[#8B0000] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#6b0000] disabled:opacity-50"
-              >
-                {saveStatus === 'saving' ? 'Saving...' : 'Save'}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleDownloadPDF}
-              disabled={pdfLoading}
-              className="flex items-center gap-1.5 rounded bg-[var(--resume-text)] px-3 py-1.5 text-xs text-[var(--resume-paper)] transition-colors hover:opacity-85 disabled:opacity-50"
-            >
-              {pdfLoading
-                ? 'Generating...'
-                : workspaceMode === 'templates'
-                  ? 'Download Resume PDF'
-                  : 'Download PDF'}
-            </button>
-
-            {canEdit ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing((value) => !value)}
-                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                    editEnabled
-                      ? 'bg-[#8B0000] text-white hover:bg-[#6b0000]'
-                      : 'border border-[#8B000040] bg-[#8B000015] text-[#8B0000] hover:bg-[#8B000025]'
-                  }`}
-                >
-                  {editEnabled ? 'Done Editing' : 'Edit Resume'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={logoutLoading}
-                  className="rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)] disabled:opacity-50"
-                >
-                  {logoutLoading ? 'Signing out...' : 'Sign out'}
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/login"
+                onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
                 className="rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)]"
+                aria-pressed={theme === 'dark'}
               >
-                Owner login
-              </Link>
-            )}
+                {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              </button>
+
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saveStatus === 'saving' || saveStatus === 'idle' || saveStatus === 'saved'}
+                  className="rounded bg-[#8B0000] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#6b0000] disabled:opacity-50"
+                >
+                  {saveStatus === 'saving' ? 'Saving...' : 'Save'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleDownloadPDF}
+                disabled={pdfLoading}
+                className="flex items-center gap-1.5 rounded bg-[var(--resume-text)] px-3 py-1.5 text-xs text-[var(--resume-paper)] transition-colors hover:opacity-85 disabled:opacity-50"
+              >
+                {pdfLoading ? 'Generating...' : 'Download PDF'}
+              </button>
+
+              {canEdit ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing((value) => !value)}
+                    className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                      editEnabled
+                        ? 'bg-[#8B0000] text-white hover:bg-[#6b0000]'
+                        : 'border border-[#8B000040] bg-[#8B000015] text-[#8B0000] hover:bg-[#8B000025]'
+                    }`}
+                  >
+                    {editEnabled ? 'Done Editing' : 'Edit Resume'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={logoutLoading}
+                    className="rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)] disabled:opacity-50"
+                  >
+                    {logoutLoading ? 'Signing out...' : 'Sign out'}
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href="/login"
+                  className="rounded border border-[var(--resume-border)] px-3 py-1.5 text-xs text-[var(--resume-text)] transition-colors hover:bg-[var(--resume-hover)]"
+                >
+                  Owner login
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
         {editEnabled && <div className="h-0.5 w-full bg-[#8B0000]" />}
       </div>
 
-      <div className="mx-auto px-4 py-8" style={{ maxWidth: shellMaxWidth }}>
+      <div className="relative w-full px-4 py-8">
         {workspaceMode === 'templates' && canEdit ? (
           <TemplateEditor
             data={data}
@@ -435,7 +428,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
             onSavedToResumes={handleAiSavedToResumes}
           />
         ) : (
-          <>
+          <div className="mx-auto" style={{ maxWidth: EDITOR_PREVIEW_MAX_WIDTH }}>
             {canEdit && editEnabled && (
               <div className="no-print mb-4 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[var(--resume-muted)]">
@@ -465,7 +458,7 @@ export default function EditorShell({ initialData, canEdit }: EditorShellProps) 
               showShadow
               layoutId={data.layoutId}
             />
-          </>
+          </div>
         )}
 
         {!canEdit && (

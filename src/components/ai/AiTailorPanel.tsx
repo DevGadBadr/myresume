@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { assembleTemplateResume, type ResumeData, type ResumeTemplate } from '@resume/core';
+import { assembleTemplateResume, PAGE_TOTAL_MM, PAGE_WIDTH_MM, type ResumeData, type ResumeTemplate } from '@resume/core';
 import { APP_BASE_PATH } from '@/lib/config';
 import type { AiChatMessage, AiGenerateResponse, AiTailorSummary } from '@/lib/ai/types';
 import { withUniqueSavedName } from '@/lib/ai/variant-naming';
@@ -224,8 +224,8 @@ export default function AiTailorPanel({ data, onChange, onSavedToResumes }: AiTa
         : null;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
-      <aside className="no-print space-y-4 rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-4 shadow-sm">
+    <div className="editor-workspace">
+      <aside className="editor-workspace-rail no-print space-y-4 rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-4 shadow-sm">
         <div>
           <h2 className="text-sm font-semibold text-[var(--resume-text)]">AI Tailor</h2>
           <p className="mt-1 text-xs text-[var(--resume-muted)]">
@@ -468,9 +468,14 @@ export default function AiTailorPanel({ data, onChange, onSavedToResumes }: AiTa
         )}
       </aside>
 
-      <div>
+      <div className="editor-workspace-preview">
         {status === 'generating' ? (
-          <AiGenerateWizard jobTitle={jobTitle} company={company} />
+          <div
+            className="resume-flow-screen mx-auto overflow-hidden bg-[var(--resume-paper)] shadow-[0_1px_2px_rgba(0,0,0,0.07),0_10px_28px_rgba(0,0,0,0.14)]"
+            style={{ width: `${PAGE_WIDTH_MM}mm`, minHeight: `${PAGE_TOTAL_MM}mm` }}
+          >
+            <AiGenerateWizard jobTitle={jobTitle} company={company} />
+          </div>
         ) : previewData ? (
           <EditModeContext.Provider value={{ isEditing: false, toggle: () => undefined }}>
             <ResumeFlowDocument
@@ -482,7 +487,10 @@ export default function AiTailorPanel({ data, onChange, onSavedToResumes }: AiTa
             />
           </EditModeContext.Provider>
         ) : (
-          <div className="flex min-h-[480px] flex-col items-center justify-center gap-3 rounded border border-dashed border-[var(--resume-border)] bg-[var(--resume-panel)] p-8 text-center">
+          <div
+            className="resume-flow-screen mx-auto flex flex-col items-center justify-center gap-3 bg-[var(--resume-paper)] p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.07),0_10px_28px_rgba(0,0,0,0.14)]"
+            style={{ width: `${PAGE_WIDTH_MM}mm`, minHeight: `${PAGE_TOTAL_MM}mm` }}
+          >
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--resume-muted)]">
               Draft preview
             </p>

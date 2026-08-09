@@ -39,7 +39,7 @@ export default function Header({ data, onChange, hideContactInfo = false }: Head
 
   return (
     <header className="border-b-2 border-[#8B0000] pb-4 mb-6">
-      {/* Name */}
+      {/* Name — LAYOUT_PROFILE.fonts.namePx (36 / text-4xl) */}
       <EditableText
         value={data.name}
         onChange={(v) => updateField('name', v)}
@@ -47,7 +47,7 @@ export default function Header({ data, onChange, hideContactInfo = false }: Head
         className="text-4xl font-black tracking-wide text-gray-900 leading-tight"
       />
 
-      {/* Title */}
+      {/* Title — LAYOUT_PROFILE.fonts.titlePx (14 / text-sm) */}
       <EditableText
         value={data.title}
         onChange={(v) => updateField('title', v)}

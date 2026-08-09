@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ['mongoose', 'openai', 'pdfkit'],
   outputFileTracingRoot: path.join(__dirname),
+  outputFileTracingIncludes: {
+    '/api/pdf': ['./packages/pdf/fonts/**/*'],
+  },
 };
 
 export default nextConfig;

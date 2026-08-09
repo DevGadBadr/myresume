@@ -207,8 +207,8 @@ export default function TemplateEditor({
   const sectionImports = IMPORT_SECTIONS.filter((section) => section.key !== 'all');
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]">
-      <aside className="no-print space-y-4 rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-4 shadow-sm">
+    <div className="editor-workspace">
+      <aside className="editor-workspace-rail no-print space-y-4 rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-4 shadow-sm">
         <div>
           <h2 className="text-sm font-semibold text-[var(--resume-text)]">Resumes</h2>
           <p className="mt-1 text-xs text-[var(--resume-muted)]">
@@ -342,7 +342,7 @@ export default function TemplateEditor({
         </section>
       </aside>
 
-      <div>
+      <div className="editor-workspace-preview">
         <ResumeFlowDocument
           data={previewData}
           onChange={handleTemplateResumeChange}

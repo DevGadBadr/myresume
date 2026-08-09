@@ -32,7 +32,7 @@ export default function AiGenerateWizard({ jobTitle, company }: AiGenerateWizard
   const progress = ((activeStep + 1) / STEPS.length) * 100;
 
   return (
-    <div className="relative flex min-h-[480px] items-center justify-center overflow-hidden rounded border border-[var(--resume-border)] bg-[var(--resume-panel)] p-6 sm:p-10">
+    <div className="relative flex h-full min-h-[inherit] items-center justify-center overflow-hidden bg-[var(--resume-paper)] p-6 sm:p-10">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
