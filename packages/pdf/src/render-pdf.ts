@@ -1,7 +1,5 @@
 import PDFDocument from 'pdfkit';
-import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   type FlowBlock,
   type ResumeDocument,
@@ -18,18 +16,8 @@ const FONT_REGULAR = 'Inter';
 const FONT_BOLD = 'Inter-Bold';
 const FONT_ITALIC = 'Inter-Italic';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
 function resolveFontPath(filename: string): string {
-  const candidates = [
-    path.join(__dirname, '..', 'fonts', filename),
-    path.join(__dirname, 'fonts', filename),
-    path.join(process.cwd(), 'packages/pdf/fonts', filename),
-  ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return candidates[0];
+  return path.join(process.cwd(), 'packages', 'pdf', 'fonts', filename);
 }
 
 function registerFonts(pdf: PDFKit.PDFDocument): void {

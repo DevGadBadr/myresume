@@ -21,9 +21,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   serverExternalPackages: ['mongoose', 'openai', 'pdfkit'],
   outputFileTracingRoot: path.join(__dirname),
   outputFileTracingIncludes: {
